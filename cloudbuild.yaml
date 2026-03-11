@@ -1,0 +1,61 @@
+steps:
+  # ── Build the Docker image ──────────────────────────────────────────────
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - build
+      - --tag
+      - "${_IMAGE}"
+      - --cache-from
+      - "${_IMAGE}:latest"
+      - --build-arg
+      - BUILDKIT_INLINE_CACHE=1
+      - .
+    env:
+      - DOCKER_BUILDKIT=1
+
+  # ── Push to Artifact Registry ───────────────────────────────────────────
+  - name: "gcr.io/cloud-builders/docker"
+    args:
+      - push
+      - "${_IMAGE}"
+
+  # ── Deploy to Cloud Run ─────────────────────────────────────────────────
+  - name: "gcr.io/google.com/cloudsdktool/cloud-sdk"
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - "${_SERVICE_NAME}"
+      - --image
+      - "${_IMAGE}"
+      - --region
+      - "${_REGION}"
+      - --platform
+      - managed
+      - --allow-unauthenticated
+      - --port
+      - "8080"
+      - --set-env-vars
+      - "API_UPSTREAM=${_API_UPSTREAM}"
+      - --min-instances
+      - "0"
+      - --max-instances
+      - "10"
+      - --memory
+      - "256Mi"
+      - --cpu
+      - "1"
+
+images:
+  - "${_IMAGE}"
+
+# ── Substitution defaults (override in trigger or with --substitutions) ──
+substitutions:
+  _REGION: us-central1
+  _SERVICE_NAME: worldmonitor
+  _IMAGE: us-central1-docker.pkg.dev/${PROJECT_ID}/worldmonitor/app:${SHORT_SHA}
+  _API_UPSTREAM: https://worldmonitor.app
+
+options:
+  logging: CLOUD_LOGGING_ONLY
+  substitution_option: ALLOW_LOOSE
