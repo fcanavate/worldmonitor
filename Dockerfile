@@ -29,7 +29,7 @@ COPY --from=builder /app/dist /usr/share/nginx/html
 # Cloud Run requires the container to listen on $PORT (default 8080).
 # The nginx config reads the PORT env var via a startup script.
 COPY deploy/nginx/start.sh /start.sh
-RUN chmod +x /start.sh
+RUN chmod +x /start.sh && sed -i 's/\r$//' /start.sh
 
 EXPOSE 8080
 
